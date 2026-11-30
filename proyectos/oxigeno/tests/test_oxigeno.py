@@ -231,5 +231,21 @@ class TestTodas(unittest.TestCase):
                 self.assertNotIn("DEPVLR", plantilla)
 
 
+class TestVerificar(unittest.TestCase):
+    def test_linea_de_personal_sin_mostrar_datos(self):
+        from oxigeno.verificar import consultar_udm, tapar
+        eq = EquipoSimulado()
+        r = consultar_udm("127.0.0.1", ["595900000000"], "lared", "secreta", 5, port=eq.port)
+        self.assertEqual(r["595900000000"][:2], ("SÍ, existe en el UDM", True))
+        self.assertEqual(r["595900000000"][2], "744050000000000")
+        self.assertEqual(tapar("595900000000"), "…000")
+
+    def test_formatos_de_identificador(self):
+        from oxigeno.verificar import identificadores
+        f = dict(identificadores("595900000000", "744050000000000"))
+        self.assertEqual(f, {"595…": "595900000000", "sin 595": "900000000",
+                             "0 + 9 díg.": "0900000000", "IMSI": "744050000000000"})
+
+
 if __name__ == "__main__":
     unittest.main()

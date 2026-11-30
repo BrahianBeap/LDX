@@ -36,7 +36,6 @@ EQUIPOS = {
 # parámetros. Todas son de lectura. A propósito no se incluyen:
 #   - GET TERMSTATE con OnHLR=DEPVLR (getLocationForce): obliga al HSS a
 #     preguntarle al VLR, o sea que genera actividad en la red.
-#   - LST MMEINFO: el código viejo no la usa.
 #   - SND CANCELC, ADD/RMV PSUB, ADD PSRV: modifican la red.
 CONSULTAS = {
     "udm": {
@@ -48,6 +47,9 @@ CONSULTAS = {
         "voltetag":  'LST VOLTETAG: ISDN="{isdn}";',
         "optgprs":   'LST OPTGPRS: ISDN="{isdn}";',
         "sgsnnum":   'LST SGSNNUM: ISDN="{isdn}";',
+        # getMme en hss.py: existe pero el código viejo no la llama. Muestra
+        # en qué MME (4G) está registrada la línea.
+        "mmeinfo":   'LST MMEINFO: ISDN="{isdn}";',
         "apntpl":    'LST APNTPL: HLRSN=1, TPLID={tplid};',
         "qostpl":    'LST QOSTPL: HLRSN=1, TPLID={tplid};',
         "epsqostpl": 'LST EPSQOSTPL: HLRSN=1, TPLID={tplid};',

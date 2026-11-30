@@ -1,7 +1,7 @@
 # Oxígeno: consultas a UDM/UPCF Huawei con salida JSON
 
 > **Fecha de inicio:** 2026-11-27
-> **Estado:** 🟡 v0.2.0, prototipo de consola. Probado contra un equipo simulado y contra una respuesta real guardada (con los datos del abonado reemplazados). Probado contra el UDM real (`udm-car`, `LST SUB`) desde `fdo-oss1`.
+> **Estado:** 🟡 v0.3.0, prototipo de consola. Corre en el contenedor `FDO-OXIGENO-APP`. Contra el UDM real (CAR y FRA), los 14 comandos de lectura de `hss.py` responden OK. El UPCF responde `12302` para todas las líneas probadas (ver Pendientes).
 
 ## Objetivo
 
@@ -65,6 +65,21 @@ Por cada comando muestra `retcode`, mensaje, `total`, tiempo en ms y `retcode_co
 | `--tplid` | Número de plantilla, para `apntpl`, `qostpl` y `epsqostpl` |
 | `--todas` | Todas las consultas del equipo en una sesión, con resumen sin datos del abonado |
 | `--detalle` | Con `--todas`: agrega los datos de cada respuesta |
+
+### ¿Es de Personal? ¿Tiene PCRF?
+
+```bash
+python3 -m oxigeno.verificar 972000000 971000000            # tabla por línea
+python3 -m oxigeno.verificar --formatos 972000000           # prueba 4 formatos de identificador en el UPCF
+python3 -m oxigeno.verificar --sitio fra --sin-upcf 972000000
+```
+
+Por cada línea, `verificar` hace `LST SUB` en el UDM y `LST PSRV` en el UPCF, y muestra:
+- Si existe en el UDM.
+- Si el IMSI empieza con `74405`.
+- Si tiene perfil en el PCRF.
+
+La salida no trae el número completo ni el IMSI, así que se puede compartir.
 | `--crudo` | Imprime la respuesta del equipo tal cual, para ver campos nuevos o depurar el parser |
 | `--timeout` | Segundos de espera por respuesta. Por defecto 15 |
 
@@ -130,7 +145,13 @@ Son 21 pruebas, todas sin red real:
 
 - [x] Probar `consulta.py` contra el UDM real desde `fdo-oss1` (2026-11-27: `LST SUB` OK, JSON correcto).
 - [x] Probar el login en el UPCF (2026-11-27: el mismo `LGI` con `HLRSN=1` funciona; el equipo también se identifica como `USCDB`).
-- [ ] 🔴 `LST PSRV` en el UPCF devolvió `RETCODE = 12302 The subscriber does not exist` para una línea que sí existe en el UDM. Falta saber si la línea no tiene política PCC o si el UPCF espera otro formato de `USRIDENTIFIER` (sin `595`, o el IMSI). Consultar a Néstor.
+- [ ] 🔴 El UPCF devuelve `12302 The subscriber does not exist` en `LST PSRV` y `LST PQUOTA` para todas las líneas de Personal probadas (3 líneas, 2026-11-30).
+  - Se probaron 4 formatos de identificador (595, sin 595, 0 adelante, IMSI) y ninguno funciona.
+  - 🟡 Puede ser que el UPCF solo tenga cargadas las líneas con algo especial, o que el login `HLRSN=1` no vea esos datos.
+  - Consultar a Néstor y pedirle una línea que seguro esté en el UPCF.
+- [ ] 🔴 Ubicación: con una línea activa en 4G, `GET TERMSTATE` (`OnHLR=FALSE`), `LST SGSNNUM` y `LST MMEINFO` vuelven vacíos.
+  - Preguntar a Néstor qué comando usa el UDM nuevo para ver el MME, AMF o MSC donde está registrada una línea.
+  - Preguntar si la localización forzada (`OnHLR=DEPVLR`) es segura de probar. No se probó porque genera actividad en la red.
 - [ ] Confirmar con Néstor si siguen en uso el MNP y el MSC (puerto 6000), que no figuran en la lista de equipos nuevos.
 - [x] `LST DYNSUB` real: trae claves largas partidas en dos líneas; el parser ya las une.
 - [ ] Juntar respuestas reales exitosas de `LST PSRV` y `LST PQUOTA` para ajustar el parser.

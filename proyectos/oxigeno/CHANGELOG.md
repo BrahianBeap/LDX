@@ -1,5 +1,29 @@
 # CHANGELOG — Oxígeno
 
+## [0.3.0] — 2026-11-30
+
+### Agregado
+- `verificar.py`: recibe varios números y, para cada uno, dice si es de Personal y si tiene perfil en el PCRF.
+  - Usa una sesión por equipo.
+  - Muestra solo los últimos 3 dígitos del número y no muestra el IMSI.
+  - Opciones `--sitio fra` y `--sin-upcf`.
+- `verificar.py --formatos`: prueba `LST PSRV` en el UPCF con 4 identificadores: número con 595, sin 595, con 0 adelante e IMSI.
+- `consulta.py --consulta mmeinfo`: `LST MMEINFO` (la `getMme` del código viejo, que no se usaba).
+- 2 pruebas nuevas. Ahora son 23.
+
+### Verificado en el equipo real (desde `FDO-OXIGENO-APP`)
+- `--todas` en `udm-car` y `udm-fra`:
+  - 14 de 14 comandos OK en cada sitio.
+  - El texto del `RETCODE` es el que compara `hss.py` en todos.
+  - Tiempo total: 135 ms en CAR y 351 ms en FRA.
+- Una línea que no es de Personal responde así:
+  - `3001` en `TERMSTATE`, `SGSNNUM`, `SUB` y `DYNSUB`.
+  - `3810` en `EPS` y `VOLTETAG`.
+  - `3007` en `OPTGPRS`.
+  - `12302` en el UPCF.
+- 🔴 UPCF: `12302` para todas las líneas de Personal probadas (3 líneas), con los 4 formatos de identificador. El formato no es la causa.
+- 🔴 Ubicación: `TERMSTATE` (`OnHLR = 0`), `SGSNNUM` y `MMEHOST` vuelven vacíos incluso con una línea activa en 4G. El UDM no muestra dónde está registrada la línea con estos comandos.
+
 ## [0.2.0] — 2026-11-30
 
 ### Agregado
