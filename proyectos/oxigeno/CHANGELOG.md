@@ -1,5 +1,23 @@
 # CHANGELOG — Oxígeno
 
+## [0.2.0] — 2026-11-30
+
+### Agregado
+- `consulta.py`: los comandos de lectura de las pestañas 1 a 6 de `hss.py`, con los mismos parámetros que el código viejo:
+  - `termstate`, `eps`, `voltetag`, `optgprs`, `sgsnnum` y `subdetail`.
+  - `apntpl`, `qostpl` y `epsqostpl`, que van por `--tplid`.
+- `--todas`: corre todas las consultas del equipo en una sola sesión MML, en el orden del backend viejo.
+  - En la pestaña 4 consulta además cada plantilla que trae `OPTGPRS`.
+  - Muestra un resumen por comando: `retcode`, mensaje, total y milisegundos.
+  - Marca si la línea del `RETCODE` es exactamente la que compara `hss.py`.
+  - No trae datos del abonado, salvo con `--detalle` o `--crudo`.
+- 5 pruebas nuevas. Ahora son 21.
+
+### No incluido a propósito
+- `GET TERMSTATE` con `OnHLR=DEPVLR`, porque hace que el HSS consulte al VLR.
+- `LST MMEINFO`, que el código viejo no usa.
+- Los comandos de escritura.
+
 ## [0.1.1] — 2026-11-27
 
 ### Corregido

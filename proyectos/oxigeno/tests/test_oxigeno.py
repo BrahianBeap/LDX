@@ -1,6 +1,7 @@
 """Pruebas sin red real: el parser contra respuestas guardadas (con datos de
 abonado reemplazados) y el cliente contra un equipo MML simulado en localhost."""
 
+import json
 import pathlib
 import socket
 import threading
@@ -163,6 +164,71 @@ class TestCliente(unittest.TestCase):
                     'LGI: OPNAME="x";']:
             with self.assertRaises(MmlError):
                 c.consultar(cmd)
+
+
+def _respuesta(cuerpo, retcode="0 SUCCESS0001:Operation is successful"):
+    return f"+++    USCDB    2026-11-30 10:00:00\r\n%%X;%%\r\nRETCODE = {retcode}\r\n\r\n{cuerpo}\r\n---    END\r\n"
+
+
+class ClienteFalso:
+    """Responde según el comando. OPTGPRS trae plantillas repetidas, EPS da
+    error de red y VOLTETAG responde con otro texto de éxito."""
+
+    def __init__(self):
+        self.recibidos = []
+
+    def consultar(self, comando):
+        self.recibidos.append(comando)
+        if comando.startswith("LST OPTGPRS"):
+            return _respuesta("CNTXID = 1\r\nAPNTPLID = 7\r\nQOSTPLID = 3\r\n"
+                              "CNTXID = 2\r\nAPNTPLID = 7\r\nEPS_QOSTPLID = 12\r\n\r\nTotal count = 6")
+        if comando.startswith("LST EPS:"):
+            raise MmlError("Sin respuesta completa del equipo en 15 s")
+        if comando.startswith("LST VOLTETAG"):
+            return _respuesta("VOLTETAG = TRUE", retcode="0 Operation succeeded")
+        return _respuesta("IMSI = 744050000000000\r\n\r\nTotal count = 1")
+
+
+class TestTodas(unittest.TestCase):
+    ISDN = "595900000000"
+
+    def setUp(self):
+        from oxigeno.consulta import correr_todas
+        self.cliente = ClienteFalso()
+        self.filas = correr_todas(self.cliente, "udm", self.ISDN)
+
+    def test_orden_y_plantillas_despues_de_optgprs(self):
+        cons = [f["consulta"] for f in self.filas]
+        self.assertEqual(cons, ["termstate", "eps", "voltetag", "optgprs",
+                                "apntpl", "qostpl", "epsqostpl",
+                                "sgsnnum", "subdetail", "dynsub"])
+        self.assertIn("LST APNTPL: HLRSN=1, TPLID=7;", self.cliente.recibidos)
+        self.assertEqual(self.filas[3]["plantillas"], ["apntpl 7", "qostpl 3", "epsqostpl 12"])
+
+    def test_un_error_no_corta_los_demas(self):
+        eps = self.filas[1]
+        self.assertFalse(eps["ok"])
+        self.assertIn("Sin respuesta", eps["error"])
+        self.assertTrue(self.filas[-1]["ok"])
+
+    def test_resumen_sin_datos_del_abonado(self):
+        texto = json.dumps(self.filas)
+        self.assertNotIn(self.ISDN, texto)
+        self.assertNotIn("744050000000000", texto)
+        self.assertIn('ISDN=\\"595XXXXXXXXX\\"', texto)
+
+    def test_marca_si_el_retcode_es_el_que_espera_nestor(self):
+        por = {f["consulta"]: f for f in self.filas}
+        self.assertTrue(por["termstate"]["retcode_como_espera_nestor"])
+        self.assertTrue(por["voltetag"]["ok"])
+        self.assertFalse(por["voltetag"]["retcode_como_espera_nestor"])
+
+    def test_solo_lectura_y_sin_depvlr(self):
+        from oxigeno.consulta import CONSULTAS
+        for tipo in CONSULTAS.values():
+            for plantilla in tipo.values():
+                self.assertRegex(plantilla, r"^(LST|GET) ")
+                self.assertNotIn("DEPVLR", plantilla)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 # Oxígeno: consultas a UDM/UPCF Huawei con salida JSON
 
 > **Fecha de inicio:** 2026-11-27
-> **Estado:** 🟡 v0.1.0, prototipo de consola. Probado contra un equipo simulado y contra una respuesta real guardada (con los datos del abonado reemplazados). Probado contra el UDM real (`udm-car`, `LST SUB`) desde `fdo-oss1`.
+> **Estado:** 🟡 v0.2.0, prototipo de consola. Probado contra un equipo simulado y contra una respuesta real guardada (con los datos del abonado reemplazados). Probado contra el UDM real (`udm-car`, `LST SUB`) desde `fdo-oss1`.
 
 ## Objetivo
 
@@ -47,13 +47,24 @@ python3 -m oxigeno.consulta --equipo udm-car --msisdn 981123456
 python3 -m oxigeno.consulta --equipo udm-car --msisdn 981123456 --consulta dynsub
 python3 -m oxigeno.consulta --equipo upcf-car --msisdn 981123456 --consulta psrv
 python3 -m oxigeno.consulta --equipo udm-car --msisdn 981123456 --crudo   # respuesta sin convertir
+python3 -m oxigeno.consulta --equipo udm-car --consulta apntpl --tplid 1   # plantilla
+python3 -m oxigeno.consulta --equipo udm-car --msisdn 981123456 --todas    # todo hss.py, resumen
 ```
+
+`--todas` corre en una sola sesión todo lo que lee el backend viejo:
+- **UDM:** las pestañas 1 a 6, cada plantilla de la pestaña 4 y `LST DYNSUB`.
+- **UPCF:** `LST PSRV` y `LST PQUOTA`.
+
+Por cada comando muestra `retcode`, mensaje, `total`, tiempo en ms y `retcode_como_espera_nestor`. Ese último campo indica si la línea del `RETCODE` coincide exactamente con el texto que compara `hss.py`; si no coincide, esa pestaña saldría vacía en el código viejo. El resumen no trae datos del abonado y se puede compartir. Con `--detalle` agrega los datos.
 
 | Opción | Descripción |
 |---|---|
 | `--equipo` | `udm-car`, `udm-fra`, `upcf-car` o `upcf-fra` |
 | `--msisdn` | Número de línea: `981123456`, `0981123456`, `595981123456` o `+595 981 123 456`. Se rechaza si trae otros caracteres |
-| `--consulta` | UDM: `sub` (por defecto) o `dynsub`. UPCF: `psrv` (por defecto) o `pquota`. Las plantillas salen del código viejo |
+| `--consulta` | UDM: `sub` (por defecto), `subdetail`, `dynsub`, `termstate`, `eps`, `voltetag`, `optgprs`, `sgsnnum`, `apntpl`, `qostpl`, `epsqostpl`. UPCF: `psrv` (por defecto) o `pquota`. Los comandos salen del código viejo |
+| `--tplid` | Número de plantilla, para `apntpl`, `qostpl` y `epsqostpl` |
+| `--todas` | Todas las consultas del equipo en una sesión, con resumen sin datos del abonado |
+| `--detalle` | Con `--todas`: agrega los datos de cada respuesta |
 | `--crudo` | Imprime la respuesta del equipo tal cual, para ver campos nuevos o depurar el parser |
 | `--timeout` | Segundos de espera por respuesta. Por defecto 15 |
 
@@ -110,7 +121,7 @@ Reglas de conversión, implementadas en [`respuesta.py`](src/oxigeno/respuesta.p
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-Son 16 pruebas, todas sin red real:
+Son 21 pruebas, todas sin red real:
 - El parser, contra las respuestas guardadas de `LST SUB` y `LST DYNSUB` (con IMSI y número reemplazados), un error de login y un abonado inexistente en el UPCF.
 - La validación de números.
 - El cliente contra un equipo MML simulado en `localhost`: login, lectura por partes, logout, login rechazado sin mostrar la contraseña y rechazo de comandos de escritura.
