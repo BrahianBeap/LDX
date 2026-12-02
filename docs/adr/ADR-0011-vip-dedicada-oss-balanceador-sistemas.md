@@ -4,7 +4,7 @@
 |---|---|
 | **Número** | ADR-0011 |
 | **Fecha** | 2026-11-26 |
-| **Estado** | Propuesto (acordado de palabra, sin implementar) |
+| **Estado** | ⏸️ Postergado el 2026-12-02 (ver [Postergación](#postergación-2026-12-02)). Antes: propuesto, acordado de palabra, sin implementar |
 | **Autores** | Elías Alfonzo |
 | **Revisores** | Rocío Duarte; Maximiliano Romero (Seguridad), quien recomendó la VIP dedicada |
 | **Reunión origen** | Chat de Teams del 2026-11-26 con Abel Díaz, Maximiliano Romero y Rocío Duarte (sin grabación) |
@@ -25,6 +25,48 @@
 Con round-robin, el DNS le da al usuario cualquiera de las 3 IP. Si su permiso de VPN cubre solo una, las conexiones a las otras dos se cortan. El DNS además no sabe qué sitio está caído o sobrecargado: no sirve para repartir la carga ni para sacar del medio un sitio que falla.
 
 ¿Cómo logramos que el usuario pida **un solo acceso** y que el tráfico vaya a un sitio sano y poco cargado?
+
+---
+
+## Postergación (2026-12-02)
+
+> **Nota:** esta sección no cambia el análisis de abajo. La VIP sigue siendo la solución completa; lo que cambia es que no se implementa por ahora.
+
+### Qué se decidió
+
+Elías Alfonzo decidió postergar la VIP y aplicar por ahora la **Opción A** (mantener el round-robin y dar permiso a las 3 IP).
+
+### Por qué
+
+- ✅ El servicio ADM-TECH-OSS quedó inventariado en `10.143.11.8`, puertos 443 y 80, en el ticket **#1083324** (Alta de Servicios-452, resuelto el 2026-10-28; IDs 32989 y 32990).
+- El problema que motivó este ADR era que el usuario de VPN fallaba cuando el DNS le daba la IP de CAR o de FDO. Ese problema se resuelve sumando esas dos IP al mismo servicio inventariado. Se pide por un ticket genérico de Ciberseguridad que referencia al #1083324 (🔴 número pendiente).
+- La VIP depende de Sistemas, de una IP de Da Silva y de un firewall nuevo. La Opción A no necesita a nadie más que a Seguridad.
+
+### Estado verificado de los 3 gateways (2026-12-02, desde la PC de Elías)
+
+| Gateway | 443 | `Strict-Transport-Security` | 80 |
+|---|---|---|---|
+| PFR-GW-SRV `10.143.11.8` | ✅ 200 | ✅ `max-age=300` | ✅ 302 a https |
+| CAR-GW-SRV `192.168.91.117` | ✅ 200 | ✅ `max-age=300` | ✅ 302 a https |
+| FDO-GW-SRV `10.11.11.12` | ✅ 200 | ✅ `max-age=300` | ✅ 302 a https |
+
+El hallazgo 43743 (HSTS, resuelto en el ticket #1083416) está cubierto en los 3, así que el escaneo de las IP nuevas no debería repetirlo.
+
+### Qué se acepta al postergar
+
+Son las desventajas de la Opción A:
+- **Sin health check.** Si un sitio se cae, el DNS sigue mandando usuarios ahí. 🟡 El navegador suele reintentar con otra IP, pero tarda varios segundos. Además, no hay reintento si el gateway responde pero lo que está detrás falla.
+- **Permisos por triplicado.** Cada servicio nuevo que se publique por `oss.personal.com.py` (Oxígeno, Joaju, etc.) se inventaría y escanea en las 3 IP.
+- **Sin reparto por carga.**
+
+### Cuándo retomar la VIP
+
+- Cuando la caída de un sitio tenga que pasar inadvertida para los usuarios, es decir, cuando se necesite alta disponibilidad real.
+- Cuando inventariar cada servicio en 3 IP se vuelva una carga.
+
+En ese momento se retoma desde la decisión de abajo, que sigue siendo válida.
+
+> **Pendiente:** avisar a Maximiliano Romero (Seguridad), que había recomendado la VIP.
 
 ---
 
@@ -110,6 +152,10 @@ Se elige la **Opción E**:
 
 ## Pendientes de seguimiento
 
+> ⏸️ Los pendientes de esta lista quedan en pausa mientras dure la postergación.
+
+- [ ] Pedir a Seguridad, por ticket genérico, que sume `192.168.91.117` y `10.11.11.12` (443 y 80) al servicio ADM-TECH-OSS del ticket #1083324. Es la Opción A, vigente mientras dure la postergación.
+- [ ] Avisar a Maximiliano Romero que la VIP queda postergada.
 - [ ] Confirmar con Sistemas cómo se pide (ticket o formulario) y cómo tienen implementado hoy el balanceador.
 - [ ] Pedir la IP a Da Silva.
 - [ ] Configurar la VIP en TCP pasante, con health check y least connections.

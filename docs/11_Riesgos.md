@@ -396,8 +396,8 @@ Detalle y bitácora: [`laboratorio/2026-11-12_ruteo-fdo-gw-srv-10147/`](../labor
 | **Causa** | El diseño de [ADR-0009](adr/ADR-0009-dns-fqdn-compartido-y-nombres-por-sitio.md) supone que el usuario puede llegar a cualquier sitio, y el modelo de permisos de la VPN se lo impide |
 | **Impacto** | Un usuario con permiso a una sola IP falla en las conexiones que el DNS le manda a las otras dos. Además, el DNS no saca de la lista a un sitio caído |
 | **Severidad** | Media |
-| **Mitigación actual** | Ninguna. Los usuarios por VPN dependen de que su cliente reintente con otra IP |
-| **Acción requerida** | Implementar la VIP dedicada del [ADR-0011](adr/ADR-0011-vip-dedicada-oss-balanceador-sistemas.md): IP de Da Silva, balanceador de Sistemas en TCP pasante, firewall hacia los 3 nodos y DNS a la VIP. 🔴 Confirmar que el balanceador llegue a `10.11.11.12` |
+| **Mitigación actual** | Ninguna. Los usuarios por VPN dependen de que su cliente reintente con otra IP. ✅ 2026-12-02: verificado que los 3 gateways responden igual (200, HSTS, 302 en el 80) |
+| **Acción requerida** | VIP postergada el 2026-12-02 ([ADR-0011](adr/ADR-0011-vip-dedicada-oss-balanceador-sistemas.md#postergación-2026-12-02)). Por ahora: ticket genérico a Seguridad para sumar `192.168.91.117` y `10.11.11.12` (443 y 80) al servicio ADM-TECH-OSS del ticket #1083324 (🔴 número pendiente). Queda abierto el riesgo de que un sitio caído siga recibiendo usuarios |
 | **Responsable** | Elías Alfonzo + Rocío Duarte |
 
 ---

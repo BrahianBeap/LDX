@@ -4,7 +4,7 @@
 |---|---|
 | **Número** | ADR-0009 |
 | **Fecha** | 2026-10-16 |
-| **Estado** | Aceptado (parcialmente implementado: el nombre compartido existe y apunta solo a Franco) |
+| **Estado** | Aceptado. El nombre compartido resuelve a las 3 IP; falta el nombre propio de Fernando |
 | **Autores** | Norberto Núñez (propuesta), Elías Alfonzo |
 | **Revisores** | Marcos Casco |
 | **Reunión origen** | `reunion/2026-10-16_llamada-marcos-norberto-inventario-dns-certificado.vtt` (min. ~5:00-10:30) |
@@ -98,7 +98,7 @@ La decisión final sobre qué servicios usan cada nombre es del equipo dueño de
 
 - [x] Alta de `oss.personal.com.py` en el DNS interno (ticket #1079305): cargado solo `10.143.11.8` (Abel Díaz, 2026-10-21). Abel confirmó que el esquema de varios registros A es posible.
 - [x] Sumar `192.168.91.117` y `10.11.11.12` después de la Etapa 2 de los gateways (el DNS ya resuelve a las 3 IP).
-- [ ] 🟡 Propuesto el 2026-11-26: reemplazar el round-robin por una VIP dedicada en el balanceador de Sistemas, para que el acceso VPN/SDP sea un solo permiso. Ver [ADR-0011](ADR-0011-vip-dedicada-oss-balanceador-sistemas.md).
+- [x] ~~Reemplazar el round-robin por una VIP dedicada~~: propuesto el 2026-11-26 y ⏸️ **postergado el 2026-12-02**. El round-robin se mantiene, y los permisos VPN/SDP se piden para las 3 IP. Ver [ADR-0011](ADR-0011-vip-dedicada-oss-balanceador-sistemas.md#postergación-2026-12-02).
 - [ ] Definir el nombre propio de Fernando para Comap y decidir si entra como SAN en el certificado del ticket #1078719.
 - [ ] TTL de 300 segundos, para que sacar un sitio del DNS se refleje en minutos.
 

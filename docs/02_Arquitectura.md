@@ -254,7 +254,9 @@ La idea es que los 3 balanceadores (uno por sitio) **compartan un mismo nombre d
 
 > ✅ **Actualización 2026-10-16/21:** el nombre compartido tiene una excepción para clientes que solo alcanzan un sitio (ej. Comap → solo Fernando): un nombre propio por sitio, independiente del compartido. Ver [ADR-0009](adr/ADR-0009-dns-fqdn-compartido-y-nombres-por-sitio.md). El alta del nombre está en el ticket #1079305: hoy resuelve solo a `10.143.11.8`; las IP de Carpinelli y Fernando se suman después de la Etapa 2.
 
-> 🟡 **Propuesta 2026-11-26: reemplazar el round-robin por una VIP.** Los permisos de VPN/SDP se otorgan por ip:puerto, así que con round-robin un usuario con permiso a una sola IP falla cuando el DNS le devuelve otra (ver [RIE-025](11_Riesgos.md#rie-025--permisos-vpnsdp-por-ip-con-dns-round-robin)). Se acordó pedir una IP a Da Silva y configurarla como VIP dedicada para OSS en el balanceador de Sistemas, en TCP pasante para no romper el certificado de cliente de `/ntf`. El DNS apuntaría a la VIP. Decisión, alternativas y pendientes en [ADR-0011](adr/ADR-0011-vip-dedicada-oss-balanceador-sistemas.md).
+> ⏸️ **VIP postergada el 2026-12-02.** Se mantiene el round-robin y se piden los permisos VPN/SDP para las 3 IP. Motivo y condiciones para retomarla en [ADR-0011](adr/ADR-0011-vip-dedicada-oss-balanceador-sistemas.md#postergación-2026-12-02).
+>
+> *Propuesta original del 2026-11-26: reemplazar el round-robin por una VIP.* Los permisos de VPN/SDP se otorgan por ip:puerto, así que con round-robin un usuario con permiso a una sola IP falla cuando el DNS le devuelve otra (ver [RIE-025](11_Riesgos.md#rie-025--permisos-vpnsdp-por-ip-con-dns-round-robin)). Se acordó pedir una IP a Da Silva y configurarla como VIP dedicada para OSS en el balanceador de Sistemas, en TCP pasante para no romper el certificado de cliente de `/ntf`. El DNS apuntaría a la VIP. Decisión, alternativas y pendientes en [ADR-0011](adr/ADR-0011-vip-dedicada-oss-balanceador-sistemas.md).
 >
 > ```
 >   Usuario ──VPN (1 permiso: VIP:443)──► VIP dedicada OSS (balanceador de Sistemas, TCP pasante)
