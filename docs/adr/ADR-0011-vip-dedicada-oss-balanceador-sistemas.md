@@ -39,7 +39,7 @@ Elías Alfonzo decidió postergar la VIP y aplicar por ahora la **Opción A** (m
 ### Por qué
 
 - ✅ El servicio ADM-TECH-OSS quedó inventariado en `10.143.11.8`, puertos 443 y 80, en el ticket **#1083324** (Alta de Servicios-452, resuelto el 2026-10-28; IDs 32989 y 32990).
-- El problema que motivó este ADR era que el usuario de VPN fallaba cuando el DNS le daba la IP de CAR o de FDO. Ese problema se resuelve sumando esas dos IP al mismo servicio inventariado. Se pide por un ticket genérico de Ciberseguridad que referencia al #1083324 (🔴 número pendiente).
+- El problema que motivó este ADR era que el usuario de VPN fallaba cuando el DNS le daba la IP de CAR o de FDO. Ese problema se resuelve sumando esas dos IP al mismo servicio inventariado. Se pidió el 2026-12-02 en el ticket genérico **#1101649** (Ciberseguridad / Genérico-12), que referencia al #1083324.
 - La VIP depende de Sistemas, de una IP de Da Silva y de un firewall nuevo. La Opción A no necesita a nadie más que a Seguridad.
 
 ### Estado verificado de los 3 gateways (2026-12-02, desde la PC de Elías)
@@ -154,7 +154,7 @@ Se elige la **Opción E**:
 
 > ⏸️ Los pendientes de esta lista quedan en pausa mientras dure la postergación.
 
-- [ ] Pedir a Seguridad, por ticket genérico, que sume `192.168.91.117` y `10.11.11.12` (443 y 80) al servicio ADM-TECH-OSS del ticket #1083324. Es la Opción A, vigente mientras dure la postergación.
+- [x] Pedido el 2026-12-02 en el ticket **#1101649**: que Seguridad sume `192.168.91.117` y `10.11.11.12` (443 y 80) al servicio ADM-TECH-OSS del ticket #1083324. Es la Opción A, vigente mientras dure la postergación.
 - [ ] Avisar a Maximiliano Romero que la VIP queda postergada.
 - [ ] Confirmar con Sistemas cómo se pide (ticket o formulario) y cómo tienen implementado hoy el balanceador.
 - [ ] Pedir la IP a Da Silva.
