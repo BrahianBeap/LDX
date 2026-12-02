@@ -292,7 +292,7 @@ Las respuestas que salieron del [relevamiento del servidor](#9-relevamiento-del-
 5. ¿Las funciones de alta y baja del PCRF (`addSubscriber`, `addService`…) las usa algún otro script que no esté en el `.rar`?
 6. ~~¿`up` corre por cron?~~ ✅ Sí, cada 5 minutos.
 7. ¿Cómo prefiere conectar el front de svatool con el backend en el cluster?
-8. **Nueva:** desde el 18/11 producción consulta el UPCF `10.148.50.89` con el mismo login y formato que nuestras pruebas, que dan `12302` para todas las líneas. ¿La pestaña PCRF muestra datos en producción?
+8. ~~¿La pestaña PCRF muestra datos en producción con el UPCF nuevo?~~ ✅ Sí, para alrededor del 10 % de las líneas consultadas, igual que antes del cambio (ver 9.6). El `12302` es la respuesta normal para una línea sin perfil en el PCRF. Falta probar `oxigeno.consulta` con una línea que tenga plan.
 9. **Nueva:** el localizador saca la celda del UGW viejo y de los UDG por U2020 (ver 9.4). ¿Es esa la fuente que hay que migrar para la ubicación?
 
 ---
@@ -374,3 +374,29 @@ Las respuestas que salieron del [relevamiento del servidor](#9-relevamiento-del-
 | ✅ El localizador guarda en `celdas.auditlocalizador` el MSISDN, IMSI, IMEI y la celda de cada consulta, y lo mismo queda en `/var/log/oxigeno/lbs_*.log` | Media: datos personales en logs, revisar retención |
 | ✅ Credenciales del U2020 y de los equipos en el código PHP | 🔴 Alta, igual que en el backend Python |
 
+### 9.6 Pruebas complementarias (2026-12-02)
+
+**PCRF en producción.** ✅ Se leyó solo el campo `pcrf` de la auditoría del localizador (`/var/log/oxigeno/lbs_*.log`), con los números tapados en el servidor antes de bajar el resultado. Son 465 consultas entre el 10/11 y el 02/12:
+
+| Período | UPCC/UPCF consultado | Con plan (`SI - PLAN: …`) | Sin perfil (`NO`) |
+|---|---|---|---|
+| 10/11 al 18/11 | UPCC viejo `192.168.201.132` | 15 de 208 (7 %) | 193 |
+| 19/11 al 02/12 | UPCF nuevo `10.148.50.89` | 25 de 257 (10 %) | 232 |
+
+- ✅ El UPCF nuevo devuelve planes (`SMARTDEF`, `SDBQOS03`, `SB_PC01`…) con el mismo login y el mismo formato de número que `oxigeno.consulta`.
+- 🟡 La mayoría de las líneas no tienen perfil en el PCRF, ni antes ni ahora. Las 3 líneas que probamos con `12302` probablemente estén en ese grupo: no es un error de formato ni de permisos.
+- 🔴 Confirmar con una línea que en el localizador muestre `SI - PLAN`: `python3 -m oxigeno.verificar <número>` debería dar "SÍ, tiene perfil".
+
+**Alcance desde `FDO-OXIGENO-APP` a las fuentes de ubicación.** ✅ Conexión TCP sin login (`/dev/tcp`, 5 s):
+
+| Destino | Puerto | Ruta | Resultado |
+|---|---|---|---|
+| U2020 `10.147.10.7` | 31114 | vía `192.168.0.9` (FDO-GW-OAM) | ✅ Abierto |
+| UPCF `10.148.50.89` (control) | 7776 | vía `192.168.0.9` | ✅ Abierto |
+| UGW ASU `192.168.208.7` | 23 | vía `192.168.0.254` (salida por defecto) | ❌ Sin respuesta |
+| UGW CDE `192.168.210.7` | 23 | vía `192.168.0.254` | ❌ Sin respuesta |
+| UGW CAR `10.170.17.122` | 23 | vía `192.168.0.254` | ❌ Sin respuesta |
+
+- ✅ El contenedor ya llega al U2020, que es por donde el localizador consulta los UDG nuevos (`UDGFRA1`, `UDGCAR1`). No hace falta pedir ruta ni regla para esa parte.
+- 🟡 Los UGW viejos solo se alcanzarían agregando una ruta por FDO-GW-OAM y una regla en `ACL-OVN-1`. 🔴 Antes de pedirlo, confirmar con Néstor si siguen en servicio o si los UDG los reemplazaron.
+- 🔴 Para consultar el U2020 hace falta un usuario propio de solo lectura. No corresponde usar el que está en el código PHP.
