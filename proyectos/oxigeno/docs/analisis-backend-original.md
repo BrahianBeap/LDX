@@ -2,7 +2,7 @@
 
 > **Fecha:** 2026-11-27
 > **Fuente:** `huawei 1.rar`, enviado por Néstor Cardozo por Teams el 2026-11-27. Carpeta `huawei/`: 10 archivos, 1.683 líneas.
-> **Alcance:** solo lectura del código. No se ejecutó nada ni se accedió al servidor viejo (`oxigeno.personal.com.py` = `10.150.31.80`).
+> **Alcance:** solo lectura del código. El 2026-12-02 se relevó el servidor (`oxigeno.personal.com.py` = `10.150.31.80`), también en modo solo lectura: ver [sección 9](#9-relevamiento-del-servidor-2026-12-02).
 > **Objetivo:** documentar qué hace cada archivo antes de traducirlo a Python 3 respetando su estructura.
 
 Indicadores: ✅ visto en el código · 🟡 inferencia razonable · 🔴 pendiente de validar con Néstor o en el servidor.
@@ -283,10 +283,94 @@ Cambios recomendados, para decidir con Néstor:
 
 ## 8. Preguntas para Néstor
 
-1. ¿El `.rar` es la última versión estable, o hay una más nueva en el servidor?
-2. ¿Quién consume `getLbs.py` (`10.150.31.80:8080`)?
-3. ¿Siguen en uso el MSC, el MNP y el UGW? ¿Con qué IP?
+Las respuestas que salieron del [relevamiento del servidor](#9-relevamiento-del-servidor-2026-12-02) están marcadas.
+
+1. ~~¿El `.rar` es la última versión estable, o hay una más nueva en el servidor?~~ ✅ Es la misma. Solo cambió la IP del UPCC en `upcc.py`.
+2. ~~¿Quién consume `getLbs.py` (`10.150.31.80:8080`)?~~ ✅ El mismo servidor: el localizador web (`getProfile.php`) y `lared/getue.php`.
+3. ¿Siguen en uso el MSC, el MNP y el UGW? 🟡 Las IP están en `/etc/hosts` y en el código (ver 9.3). Falta saber si responden y cuáles reemplazan los equipos nuevos.
 4. ¿El front tiene un botón que mande `CANLOC`? Hoy no funciona.
 5. ¿Las funciones de alta y baja del PCRF (`addSubscriber`, `addService`…) las usa algún otro script que no esté en el `.rar`?
-6. ¿`up` corre por cron?
+6. ~~¿`up` corre por cron?~~ ✅ Sí, cada 5 minutos.
 7. ¿Cómo prefiere conectar el front de svatool con el backend en el cluster?
+8. **Nueva:** desde el 18/11 producción consulta el UPCF `10.148.50.89` con el mismo login y formato que nuestras pruebas, que dan `12302` para todas las líneas. ¿La pestaña PCRF muestra datos en producción?
+9. **Nueva:** el localizador saca la celda del UGW viejo y de los UDG por U2020 (ver 9.4). ¿Es esa la fuente que hay que migrar para la ubicación?
+
+---
+
+## 9. Relevamiento del servidor (2026-12-02)
+
+> **Alcance:** solo lectura, con el usuario `alfonzel_opr` y los comandos de `sudo` del ticket de Acceso Seguro. Las credenciales que aparecen en el código y en el crontab no se copian aquí.
+
+### 9.1 Plataforma
+
+| Tema | Resultado |
+|---|---|
+| Sistema operativo | ✅ CentOS Stream 8, sin soporte desde mayo de 2024 |
+| Python del backend | ✅ `/usr/bin/python` = **2.7.18**. Python 3.6.8 está instalado pero no se usa |
+| Procesos | ✅ `getLbs.py` y `getHss.py` corren como `oxigeno` desde el 18/11 a la noche. Hay hijos `<defunct>`: los procesos no recogen a los hijos que terminan |
+| Watchdog | ✅ cron de `root`: `*/5 * * * * /home/oxigeno/lib/huawei/up` |
+| Puertos en escucha | ✅ `80`, `2020`, `2021` (httpd); `10.150.31.80:8080` (`getLbs.py`); `*:3306` (MySQL, en todas las interfaces); `22` |
+| Otras funciones del servidor | ✅ Por cron: base de IMEI (EIR), base del SMSC, chequeo de celdas, reportes hacia SiteSee (`10.150.12.173`), voicemail, MMS y reporte diario del LBS. **El servidor es mucho más que el backend Huawei** |
+
+### 9.2 Código desplegado frente al `.rar`
+
+✅ Comparado con `sha256sum` y con `diff`, con las credenciales tapadas:
+
+| Archivo | Resultado |
+|---|---|
+| `getHss.py`, `getLbs.py`, `getUgw.py` | Idénticos |
+| `hss.py`, `msc.py` | Mismo código. El hash cambia solo por las credenciales |
+| `mnp.py` | Mismo código, más una línea comentada con otra contraseña |
+| `upcc.py` | **Cambió la IP: `192.168.201.132` → `10.148.50.89`** (UPCF nuevo de CAR). Modificado el 18/11 a las 23:26. Mismo login (`HLRSN=1`, usuario `lared`) y mismo formato de número (`'5959'` + últimos 8 dígitos) |
+
+> **Nota:** como el login y el formato son los mismos que usa `oxigeno.consulta` en el cluster, el `12302` del UPCF 🟡 probablemente también aparezca en producción. Ver la pregunta 8.
+
+### 9.3 Equipos y quién habla con quién
+
+✅ De `/etc/hosts`, del código y de las conexiones abiertas (`ss`):
+
+| Equipo | Dirección | Puerto | Usado por | Estado |
+|---|---|---|---|---|
+| HSS viejo (`huaweiHSSASU`) | `192.168.201.20` | 7776 | `hss.py`, a través de `getLbs` y `getHss` | ✅ **En uso**: había sesiones abiertas de `getLbs.py`. Todavía no apunta al UDM |
+| UPCF nuevo (CAR) | `10.148.50.89` | 7776 | `upcc.py` | ✅ Configurado desde el 18/11 |
+| MNP | `192.168.202.20` | 7776 | `mnp.py` | 🔴 No se vio tráfico; no está en `/etc/hosts` |
+| MSC ASU / CDE | `192.168.200.4` / `192.168.204.4` | 6000 | `msc.py` | 🔴 No se vio tráfico |
+| UGW ASU / CDE | `192.168.208.7` / `192.168.210.7` | 23 (Telnet) | `ugwLocalizar2026.php` | Ver 9.4 |
+| USN ASU / CDE (MME/SGSN) | `192.168.208.4` / `192.168.210.4` | — | Solo en `/etc/hosts` | 🔴 No se encontró quién lo usa |
+| U2020 | `10.147.10.7` | 31114 | `ugwLocalizar2026.php` (UDG de FRA y CAR) | Ver 9.4 |
+
+**Quién consume el 8080 (`getLbs.py`):**
+
+- ✅ `oxigeno/ws/lbs/getProfile.php` (localizador web), función `getService`: `http://oxigeno.personal.com.py:8080/msisdnF=` o `msisdnN=`.
+- ✅ `lared/getue.php` (líneas 1135 y 1138), con las mismas URL. Una versión anterior apuntaba a `isva.personal.com.py`.
+- ✅ El front `lared/gethss.php` usa el socket `hssServiceOpt.sock` (`getHss.py`).
+
+### 9.4 De dónde sale la ubicación
+
+✅ El localizador **no saca la celda del HSS**. `getProfile.php` la pide a `ugwLocalizar2026.php` (`getSesionPdp`), que lee la **sesión de datos activa en el gateway de paquetes**:
+
+```
+ getProfile.php (localizador web)
+   ├── getService  ──► :8080 getLbs.py ──► HSS viejo 192.168.201.20  (datos del abonado, VLR)
+   └── getSesionPdp ─► ugwLocalizar2026.php
+                         ├── UGW ASU 192.168.208.7:23  Telnet: display pdpcontext msisdn …
+                         ├── UGW CDE 192.168.210.7:23  Telnet: display pdpcontext msisdn …
+                         └── U2020 10.147.10.7:31114   MML:   DSP SESSIONINFO  (UDGFRA1, UDGCAR1)
+                                                       → ECGI / TAI (4G) o CGI (2G/3G)
+```
+
+- ✅ De la sesión saca `ECGI` y `TAI` (4G) o `CGI` (2G/3G). Con eso arma la celda (`74405-<LAC/TAC>-<CI>`) y la busca en la base de celdas.
+- ✅ Los UDG nuevos (`UDGFRA1`, `UDGCAR1`) se consultan **a través del U2020**, no directo.
+- 🟡 Por eso `TERMSTATE`, `SGSNNUM` y `MMEINFO` vuelven vacíos en el UDM: la ubicación no está ahí, está en la sesión del gateway. Solo funciona si la línea tiene una sesión de datos abierta.
+- ✅ Leer la sesión es una consulta: no genera tráfico hacia el terminal, a diferencia de `OnHLR=DEPVLR`.
+
+### 9.5 Hallazgos de seguridad
+
+| Hallazgo | Riesgo |
+|---|---|
+| ✅ El crontab de `root` tiene, en una línea comentada, la contraseña de `root` de MySQL de `10.150.12.173` en texto plano | 🔴 Alta: rotarla |
+| ✅ El `sudo` del ticket permite `vi`, `vim`, `less`, `find`, `python`, `php` y `su - oxigeno`. Todos permiten abrir una consola de `root`, así que en la práctica el acceso es `root` completo | 🔴 Alta: informar a Seguridad |
+| ✅ MySQL escucha en `*:3306` | Media: verificar si el firewall lo limita |
+| ✅ El localizador guarda en `celdas.auditlocalizador` el MSISDN, IMSI, IMEI y la celda de cada consulta, y lo mismo queda en `/var/log/oxigeno/lbs_*.log` | Media: datos personales en logs, revisar retención |
+| ✅ Credenciales del U2020 y de los equipos en el código PHP | 🔴 Alta, igual que en el backend Python |
+
