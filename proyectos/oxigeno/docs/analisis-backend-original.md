@@ -489,3 +489,22 @@ Son propias del sistema operativo y no forman parte de la aplicación.
 | IP de las plataformas EIR y SMSC de cada colector | 🔴 Está en las bases `imei` y `smsc`, que no se consultaron |
 | Si terminaron bien las tareas que escriben en otro servidor | 🔴 Hay que verificarlo en `10.150.48.59`, `10.150.12.173` y el relay de correo |
 | IP que usa el puerto 80 | 🔴 Identificarla y confirmar si es svatool |
+
+### 9.8 Verificación del backend Python desplegado (2026-12-03)
+
+> **Alcance:** se bajaron en solo lectura los 7 `.py` de `/home/oxigeno/lib/huawei/`, enmascarando las credenciales MML en el servidor antes de leerlos. El objetivo fue **verificar** contra el código real lo que las secciones [2](#2-servicios) a [3](#3-módulos-por-equipo) describían a partir del `.rar`.
+
+**Resultado general.** ✅ El código desplegado **coincide** con lo documentado. El único cambio de fondo es la IP del UPCF en `upcc.py` (modificado el 18/11/2026); `hss.py` es del 15/10/2024 y el resto, de 2021. Las secciones [3.1](#31-hsspy-594-líneas-hss-que-pasa-a-ser-el-udm) a [3.4](#34-mnppy-113-líneas-portabilidad-numérica) quedan **verificadas contra lo desplegado**.
+
+**Detalles confirmados o precisados:**
+
+- ✅ **`getHss.py` arma la ficha con 4 conexiones MML independientes:** una al HSS (`hss.s()` → `hss.lstHtml`, pestañas 1-6) y luego `upcc.getHtml` (7), `msc.getHtml` (8) y `mnp.getHtml` (9), cada uno con su propia conexión.
+- ✅ **Lógica de pestañas deshabilitadas** (no estaba al detalle): si `GET TERMSTATE` devuelve `RETCODE = 3001`, `hss.lstHtml` corta con "La línea no pertenece a Personal PY" y `getHss.py` **deshabilita las pestañas 2 a 8**, dejando solo Localización (1) y MNP (9).
+- ✅ **Comandos MML por función** (confirmados uno a uno): `getLocation` = `GET TERMSTATE … OnHLR=FALSE`; `getLocationForce` = `… OnHLR=DEPVLR`; `getEps` = `LST EPS`; `getVoLte` = `LST VOLTETAG`; `getGprs` = `LST OPTGPRS`; `getApnName`/`getQosName`/`getEpsQosName` = `LST APNTPL`/`QOSTPL`/`EPSQOSTPL`; `getSgsnNum` = `LST SGSNNUM`; `getSub` = `LST SUB … DETAIL=TRUE`; `cancelLoc` = `SND CANCELC … DEST=ALL` (⚠️ escritura).
+- ✅ **UPCC/UPCF:** `getServices` = `LST PSRV`, `getQuota` = `LST PQUOTA … REALTIMEFLAG=True`. `getHtml` contempla `RETCODE 12302` (no existe), `12300` (no suscripto) y `0` (ok). Las funciones de escritura (`addSubscriber`, `delSubscriber`, `addService`, `delService`) existen pero **no se llaman**.
+- ✅ **MSC:** `getUserInfo` hace `USE ME:MEID=5;` y `DSP USRINF:UNT=MSISDN,D=K'…`. `getHtml` prueba **CDE primero** y, si no encuentra, abre **ASU sin cerrar la conexión anterior**.
+- ✅ **MNP:** `getUserInfo` = `LST SEMSISDN`; el `Routing Number Index` mapea 401 = Vox, 402 = Claro, 404 = Tigo, 65535 = Personal.
+- ✅ **Funciones muertas en el HSS:** `getMme` (`LST MMEINFO`) y `getLocationUpdate` (`LST DYNSUB`) están definidas pero no se usan.
+- ✅ **`getLbs.py`** escucha en `10.150.31.80:8080` y despacha a `hss.lstSummary`: `msisdnC` → modo chequeo (normaliza el número a `5959`+8 con regex); `msisdnN` → normal; `msisdnF` → forzado (`OnHLR=DEPVLR`). 🔴 **Los modos `N` y `F` usan el número crudo de la URL (`headers[0][13:25]`), sin normalizar ni limpiar** — coincide con el riesgo de [7. Seguridad](#7-seguridad).
+- ✅ **Patrón común confirmado:** `send()` lee hasta el centinela `---    END`; cada función descarta las 3 primeras líneas (`res[3:]`) y compara el `RETCODE` contra el **texto exacto**. Es el punto más frágil para la migración al UDM/UPCF: un cambio de redacción en el mensaje deja la pestaña vacía sin error.
+- ✅ En disco hay una copia vieja `__hss.py` (2021) y los compilados `.pyc` de `hss`, `upcc`, `msc` y `mnp`.
