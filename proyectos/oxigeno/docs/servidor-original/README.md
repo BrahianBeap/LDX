@@ -17,6 +17,7 @@ Indicadores: ✅ visto en el código o en la evidencia · 🟡 inferencia razona
 | [arquitectura.md](arquitectura.md) | Las piezas del servidor, con qué sistemas habla y por dónde circulan los datos. Incluye diagramas Mermaid | **Primero**: da el mapa para entender el resto |
 | [manual-usuario.md](manual-usuario.md) | Qué puede hacer una persona en el portal y en LaRed, paso a paso, y qué resultados automáticos recibe | Segundo, para entender el sistema desde el uso |
 | [manual-tecnico.md](manual-tecnico.md) | Una ficha por módulo, el índice del código propio y qué proceso escribe y lee cada tabla | Tercero, para operar, diagnosticar o migrar |
+| [inventario-codigo.md](inventario-codigo.md) | Catálogo con **una fila por archivo** (los 273 propios): quién lo llama, qué datos toca y con qué equipos habla. Incluye la lista de archivos sin uso identificado | De consulta, para ubicar un archivo puntual o planear la migración |
 
 ### Orden de lectura sugerido
 
