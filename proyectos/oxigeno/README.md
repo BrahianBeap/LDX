@@ -141,6 +141,13 @@ Son 21 pruebas, todas sin red real:
 - La validación de números.
 - El cliente contra un equipo MML simulado en `localhost`: login, lectura por partes, logout, login rechazado sin mostrar la contraseña y rechazo de comandos de escritura.
 
+## Documentación
+
+- [Plan de migración](docs/plan-migracion.md) — qué migrar, en qué orden, decisiones de alcance y riesgos.
+- [Análisis del backend original](docs/analisis-backend-original.md) — el backend Python viejo y el relevamiento del servidor (9.1-9.8).
+- [Manuales del servidor](docs/servidor-original/README.md) — arquitectura, manual técnico, manual de usuario e inventario de código.
+- [Herramientas](herramientas/README.md) — utilidades CLI de solo lectura.
+
 ## Pendientes
 
 - [x] Probar `consulta.py` contra el UDM real desde `fdo-oss1` (2026-11-27: `LST SUB` OK, JSON correcto).
