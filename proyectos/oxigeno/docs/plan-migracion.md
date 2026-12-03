@@ -72,14 +72,20 @@ Mapeado contra la [verificación del backend (9.8)](analisis-backend-original.md
 
 Desde un contenedor de `OVN_1` en el cluster, el alcance a los equipos Huawei está acotado. Confirmado en [9.6](analisis-backend-original.md#96-pruebas-complementarias-2026-12-02) y en la [bitácora de alcance](../../../laboratorio/2026-11-27_alcance-oxigeno-huawei/README.md):
 
-| Destino | Cómo se llega | Estado |
-|---|---|---|
-| U2020 `10.147.10.7:31114` | vía `192.168.0.9` (FDO-GW-OAM) | ✅ Abierto |
-| UPCF `10.148.50.89:7776` | vía `192.168.0.9` | ✅ Abierto |
-| UDM `10.148.48.88`/`37.88:7776` | red de gestión de Fernando + regla `ACL-OVN-1` | ✅ Verificado desde `FDO-OXIGENO-APP` |
-| UGW viejos (`192.168.208.7`, `210.7:23`) | salida por defecto `192.168.0.254` | ❌ No llega |
+Prueba de alcance TCP desde el contenedor `FDO-OXIGENO-APP` (origen `192.168.0.22`), en solo lectura. Las dos primeras filas son de [9.6](analisis-backend-original.md#96-pruebas-complementarias-2026-12-02); las bases de datos se probaron el **2026-12-03**:
 
-- ✅ **El contenedor ya alcanza el U2020**, que es por donde se consultan los UDG nuevos. Para la ubicación nueva **no hace falta pedir ruta ni regla**.
+| Destino | Qué es | Cómo se llega | Estado |
+|---|---|---|---|
+| U2020 `10.147.10.7:31114` | ubicación (UDG) | vía `192.168.0.9` (FDO-GW-OAM) | ✅ Abierto |
+| UPCF `10.148.50.89:7776` | PCRF | vía `192.168.0.9` | ✅ Abierto |
+| UDM `10.148.48.88`/`37.88:7776` | ficha (pestañas 1-6) | red de gestión de Fernando + regla `ACL-OVN-1` | ✅ Verificado |
+| **PostgreSQL `vas` `10.150.48.59:5432`** | sitio/celda y auditoría | vía `192.168.0.6` (salida general) | ❌ **CERRADO/timeout (2026-12-03)** |
+| **MySQL viejo `10.150.31.80:3306`** | equipo/IMEI y throughput (`imei`, `calidad`) | vía `192.168.0.6` | ❌ **CERRADO/timeout (2026-12-03)** |
+| UGW viejos (`192.168.208.7`, `210.7:23`) | ubicación 2G/3G | salida por defecto | ❌ No llega |
+
+- ✅ **El contenedor ya alcanza el U2020 y el UPCF** (por FDO-GW-OAM). Para la ubicación y el PCRF **no hace falta pedir nada**.
+- 🔴 **Faltan las dos conexiones a bases de datos.** Sin ellas, el localizador en el cluster daría la celda (por U2020) y el PCRF, pero **no el nombre del sitio ni lat/lng** (necesita `vas`), **ni el equipo/IMEI ni el throughput** (necesita la MySQL del viejo), y **no registraría la auditoría** (necesita `vas`). Las dos rutean por `192.168.0.6` y se cortan: hay que pedir ruta + regla en `ACL-OVN-1`, igual que para los Huawei, pero hacia `10.150.48.59:5432` y `10.150.31.80:3306`.
+  - 🟡 La conexión a la MySQL del viejo (`10.150.31.80:3306`) es una **dependencia temporal**. La alternativa a pedirla es migrar también los datos de IMEI (el colector EIR) al cluster; eso ya excede "migrar solo el localizador".
 - 🔴 Los UGW viejos solo se alcanzarían con una ruta por FDO-GW-OAM y una regla en `ACL-OVN-1`. **Antes de pedirlo**, confirmar con Néstor si siguen en servicio o si los UDG los reemplazan (pregunta 9 del análisis).
 
 ---
@@ -177,5 +183,6 @@ El plan técnico está claro; lo que falta son definiciones de negocio. Sin esta
 ## 10. Próximo paso concreto
 
 1. **Cerrar la Fase 1 técnica:** probar `verificar` con una línea con plan e implementar la ubicación por U2020. Eso no necesita a nadie más.
-2. **Llevar las [decisiones de alcance](#8-decisiones-de-alcance) a Néstor**, en especial la #1 (¿solo ficha o todo el servidor?) y la #2 (MSC/MNP/UGW).
-3. Con eso, dimensionar las Fases 3 y 4.
+2. **Pedir las dos conexiones de base** (ver [sección 4](#4-alcance-de-red-lo-que-condiciona-todo)): `FDO-OXIGENO-APP` → `10.150.48.59:5432` (`vas`) y → `10.150.31.80:3306` (MySQL del viejo). Verificado el 2026-12-03 que hoy están cerradas. Sin ellas, la ficha sale incompleta aun con la Fase 1 lista.
+3. **Llevar las [decisiones de alcance](#8-decisiones-de-alcance) a Néstor**, en especial la #1 (¿solo ficha o todo el servidor?) y la #2 (MSC/MNP/UGW).
+4. Con eso, dimensionar las Fases 3 y 4.
